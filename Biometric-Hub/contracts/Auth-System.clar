@@ -1,4 +1,4 @@
-;; Decentralized Biometric Security Gateway
+;; Decentralized Biometric Security Gateway Smart Contract
 ;; Core on-chain functionality for identity verification with off-chain processing
 
 ;; PLATFORM CONFIGURATION CONSTANTS
@@ -8,6 +8,7 @@
 (define-constant standard-failure-limit u5)
 (define-constant template-lifecycle-duration u7776000)
 (define-constant text-identifier-size-limit u64)
+(define-constant biometric-classification-size-limit u20)
 (define-constant cryptographic-hash-size u32)
 
 ;; SYSTEM ERROR DEFINITIONS
@@ -103,6 +104,13 @@
   (<= (len text-parameter) size-constraint)
 )
 
+(define-private (verify-classification-parameter-constraints (classification-parameter (string-ascii 20)) (size-constraint uint))
+  (and 
+    (<= (len classification-parameter) size-constraint)
+    (> (len classification-parameter) u0)
+  )
+)
+
 (define-private (verify-buffer-size-specification (buffer-parameter (buff 32)) (required-size uint))
   (is-eq (len buffer-parameter) required-size)
 )
@@ -180,6 +188,7 @@
     (asserts! (var-get gateway-availability) ERR-ACCESS-DENIED)
     (asserts! (validate-identity-operational-status template-owner) ERR-IDENTITY-MISSING)
     (asserts! (verify-text-parameter-constraints template-reference-code text-identifier-size-limit) ERR-PARAMETER-SIZE-EXCEEDED)
+    (asserts! (verify-classification-parameter-constraints biometric-classification biometric-classification-size-limit) ERR-PARAMETER-SIZE-EXCEEDED)
     (asserts! (verify-buffer-size-specification template-hash cryptographic-hash-size) ERR-PARAMETER-SIZE-EXCEEDED)
     (asserts! (is-none (map-get? biometric-template-registry 
                         { identity-owner: template-owner, template-reference-code: template-reference-code })) 
